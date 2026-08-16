@@ -34,19 +34,30 @@ dizer exatamente "existe bloco fechado ainda não registrado".
 
 ## Instalação
 
-Como plugin de projeto, em `.claude/skills/`:
+Pelo marketplace da BalliTech — adicione uma vez:
 
 ```bash
-git clone https://github.com/<org>/checkpoint-vivo .claude/skills/checkpoint-vivo
+claude plugin marketplace add Balli-tech/ballitech-claude-plugins
 ```
-
-Ou global, para valer em todos os projetos:
 
 ```bash
-git clone https://github.com/<org>/checkpoint-vivo ~/.claude/skills/checkpoint-vivo
+claude plugin install checkpoint-vivo@ballitech
 ```
 
-Reinicie a sessão — hooks são lidos na inicialização.
+Ou por clone direto, sem marketplace. Global, valendo em todos os projetos:
+
+```bash
+git clone https://github.com/Balli-tech/checkpoint-vivo ~/.claude/skills/checkpoint-vivo
+```
+
+Ou só num projeto, a partir da raiz dele:
+
+```bash
+git clone https://github.com/Balli-tech/checkpoint-vivo .claude/skills/checkpoint-vivo
+```
+
+**Reinicie a sessão depois** — hooks são lidos na inicialização, então nada
+acontece até você reabrir.
 
 Requisitos: Python 3.10+ disponível como `py`, `python3` ou `python`. Sem
 dependência externa nenhuma.
