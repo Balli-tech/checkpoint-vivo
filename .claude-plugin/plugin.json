@@ -1,0 +1,23 @@
+{
+  "name": "checkpoint-vivo",
+  "description": "Mantem em disco onde o trabalho parou, e devolve isso ao contexto a cada inicio de sessao, resume e compactacao.",
+  "version": "0.1.0",
+  "author": {
+    "name": "BalliTech"
+  },
+  "keywords": ["checkpoint", "memoria", "contexto", "compactacao", "hooks"],
+  "userConfig": {
+    "teto_kb": {
+      "type": "string",
+      "title": "Teto de tamanho do checkpoint, em KB",
+      "description": "O arquivo e lido inteiro a cada inicio de sessao, resume e compactacao — acima deste tamanho o plugin avisa que ele virou diario em vez de estado. Use 0 para desligar o aviso.",
+      "default": "12"
+    },
+    "arquivo": {
+      "type": "string",
+      "title": "Nome do arquivo de checkpoint",
+      "description": "Gravado na pasta de memoria do projeto. Trocar so faz sentido se voce ja usa outro nome.",
+      "default": "project_checkpoint_da_sessao.md"
+    }
+  }
+}
