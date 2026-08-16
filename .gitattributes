@@ -1,0 +1,7 @@
+# Scripts de shell SEMPRE com LF, mesmo checados em Windows. Com CRLF o
+# shebang vira "#!/bin/sh\r" e o Linux/macOS responde "bad interpreter" —
+# o hook morre antes de rodar.
+*.sh text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.md text eol=lf
