@@ -121,7 +121,7 @@ def orfaos_provaveis(projeto: Path) -> list[Path]:
     (`D:\\PROJETOS CLAUDE\\...`), o prefixo comum e enorme e TODOS casariam —
     o aviso viraria ruido em toda sessao. Renomear a pasta final muda pouca
     coisa no slug, entao semelhanca alta e o sinal certo:
-    `...-Secret-IA` contra `...-Secret-r-IA` passa de 0,97.
+    `...-Relat-rio` contra `...-Relat-rios` passa de 0,97.
     """
     raiz = _raiz_de_memorias()
     if not raiz.is_dir():
