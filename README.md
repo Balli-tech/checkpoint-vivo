@@ -1,40 +1,42 @@
 # checkpoint-vivo
 
-Plugin para Claude Code que mantém em disco **onde o trabalho parou** e devolve
-isso ao contexto sozinho — a cada início de sessão, resume e compactação.
+*[Português](README.pt-BR.md)*
 
-O problema que ele resolve não é perder código: código está no git. É perder a
-**intenção** — o que estava sendo feito, por quê, e principalmente o que já foi
-decidido e descartado. Sem isso, a sessão seguinte propõe de novo o que você já
-rejeitou, e você paga contexto relendo transcript atrás da resposta.
+A Claude Code plugin that keeps **where the work stopped** on disk and restores
+it into context on its own — at session start, on resume, and after compaction.
 
-## O que ele faz
+The problem it solves isn't losing code: code is in git. It's losing **intent** —
+what was being done, why, and above all what was already decided *and discarded*.
+Without that, the next session proposes again what you already rejected, and you
+burn context re-reading the transcript looking for the answer.
 
-Três hooks e uma skill:
+## What it does
 
-| Hook | Quando | O que faz |
+Three hooks and one skill:
+
+| Hook | When | What it does |
 |---|---|---|
-| `SessionStart` | início, resume, pós-compactação | Injeta o checkpoint no contexto. Avisa se o arquivo passou do teto ou se a memória do projeto ficou órfã. |
-| `PreCompact` | antes de compactar (auto ou `/compact`) | Grava sozinho um retrato mecânico: `git log`, arquivos não commitados, últimos pedidos do usuário e a última coisa que o agente disse ter feito. |
-| `Stop` | fim de cada turno | Se houver commit mais novo que o checkpoint, devolve a conversa ao agente pedindo que atualize. |
+| `SessionStart` | start, resume, after compaction | Injects the checkpoint into context. Warns if the file grew past its ceiling, or if the project's memory got orphaned. |
+| `PreCompact` | before compaction (auto or `/compact`) | Writes a mechanical snapshot on its own: `git log`, uncommitted files, the user's most recent requests, and the last thing the agent said it did. |
+| `Stop` | end of every turn | If there's a commit newer than the checkpoint, hands the conversation back to the agent asking it to update. |
 
-A skill `checkpoint` ensina o agente a escrever a parte que depende de
-julgamento. O hook cuida da parte mecânica. As duas metades não se misturam: o
-retrato automático vive entre marcas HTML e **nunca sobrescreve texto humano**.
+The `checkpoint` skill teaches the agent to write the part that takes judgment.
+The hook handles the mechanical part. The two halves never mix: the automatic
+snapshot lives between HTML markers and **never overwrites human-written text**.
 
-## Por que o gatilho é o commit, e não o tamanho da janela
+## Why the trigger is a commit, not context size
 
-Porque o agente não consegue ler quanto da janela já foi consumido — nenhuma
-ferramenta devolve esse número. Qualquer skill que diga "quando a janela passar
-de 50%, faça X" está pedindo um palpite com cara de medição.
+Because the agent cannot read how much of the window it has consumed — no tool
+returns that number. Any skill saying "when the window passes 50%, do X" is
+asking for a guess dressed up as a measurement.
 
-Commit, por outro lado, é observável. Onde a regra do projeto é commitar ao
-fechar um bloco de trabalho, "existe commit mais novo que o checkpoint" quer
-dizer exatamente "existe bloco fechado ainda não registrado".
+A commit, on the other hand, is observable. Where the project's rule is to commit
+when a block of work closes, "there is a commit newer than the checkpoint" means
+exactly "there is a closed block not yet recorded".
 
-## Instalação
+## Installation
 
-Pelo marketplace da BalliTech — adicione uma vez:
+Through the BalliTech marketplace — add it once:
 
 ```bash
 claude plugin marketplace add Balli-tech/ballitech-claude-plugins
@@ -44,72 +46,74 @@ claude plugin marketplace add Balli-tech/ballitech-claude-plugins
 claude plugin install checkpoint-vivo@ballitech
 ```
 
-Ou por clone direto, sem marketplace. Global, valendo em todos os projetos:
+Or clone it directly, no marketplace. Globally, for every project:
 
 ```bash
 git clone https://github.com/Balli-tech/checkpoint-vivo ~/.claude/skills/checkpoint-vivo
 ```
 
-Ou só num projeto, a partir da raiz dele:
+Or for a single project, from its root:
 
 ```bash
 git clone https://github.com/Balli-tech/checkpoint-vivo .claude/skills/checkpoint-vivo
 ```
 
-**Reinicie a sessão depois** — hooks são lidos na inicialização, então nada
-acontece até você reabrir.
+**Restart the session afterwards** — hooks are read at startup, so nothing
+happens until you reopen.
 
-Requisitos: Python 3.10+ disponível como `py`, `python3` ou `python`. Sem
-dependência externa nenhuma.
+Requirements: Python 3.10+ available as `py`, `python3` or `python`. No external
+dependencies.
 
-## Configuração
+## Configuration
 
-Opcional, perguntada ao habilitar o plugin:
+Optional, prompted when you enable the plugin. Option names are in Portuguese
+because that's how they're declared in the manifest:
 
-| Opção | Padrão | Para quê |
+| Option | Default | Purpose |
 |---|---|---|
-| `teto_kb` | `12` | Acima disso, o plugin avisa que o checkpoint virou diário. `0` desliga. |
-| `arquivo` | `project_checkpoint_da_sessao.md` | Nome do arquivo na pasta de memória do projeto. |
+| `teto_kb` | `12` | Above this size, the plugin warns that the checkpoint turned into a journal. `0` disables the warning. |
+| `arquivo` | `project_checkpoint_da_sessao.md` | File name inside the project's memory folder. |
 
-A variável de ambiente `CHECKPOINT_DA_SESSAO` sobrepõe o caminho inteiro.
+The `CHECKPOINT_DA_SESSAO` environment variable overrides the full path.
 
-### O teto de 12 KB não é palpite
+### The 12 KB ceiling is not a guess
 
-Este plugin nasceu de um projeto onde o checkpoint chegou a **97,5 KB e 1.348
-linhas** — 25× o segundo maior arquivo de memória — porque cada sessão
-*acrescentava* em vez de reescrever. Como ele é lido inteiro toda vez que a
-sessão começa, o arquivo passou a custar mais contexto do que economizava, e o
-app começou a travar e reiniciar.
+This plugin came out of a project where the checkpoint reached **97.5 KB and
+1,348 lines** — 25× the second-largest memory file — because every session
+*appended* instead of rewriting. Since it's read in full every time a session
+starts, the file began costing more context than it saved, and the app started
+freezing and restarting.
 
-> **Checkpoint é estado, não diário.** O que já entrou no ar está no git.
+> **A checkpoint is state, not a journal.** What already shipped is in git.
 
-## Detalhe que cabe saber
+## One detail worth knowing
 
-O plugin descobre sozinho onde fica a memória do projeto, derivando o slug do
-caminho como o Claude Code faz: todo caractere fora de `[a-zA-Z0-9]` vira hífen.
+The plugin finds the project's memory folder on its own, deriving the slug from
+the path the same way Claude Code does: every character outside `[a-zA-Z0-9]`
+becomes a hyphen.
 
-Uma consequência disso morde de vez em quando: **renomear a pasta do projeto
-muda o slug e orfana a memória.** O diretório antigo continua no disco, cheio, e
-o novo nasce vazio — sem erro nenhum. Aconteceu de verdade: uma pasta `SecretáIA`
-virou `Secretár.IA`, o slug foi de `Secret-IA` para `Secret-r-IA`, e cinco
-memórias sumiram do contexto por semanas.
+That has a consequence which bites occasionally: **renaming the project folder
+changes the slug and orphans the memory.** The old directory stays on disk, full,
+and the new one is created empty — with no error at all. It happened for real: a
+folder named `Relatório` became `Relatórios`, the slug went from `Relat-rio` to
+`Relat-rios`, and five memories vanished from context for weeks.
 
-Por isso o `SessionStart` avisa quando não encontra checkpoint mas existe uma
-pasta de memória com slug muito parecido.
+That's why `SessionStart` warns when it finds no checkpoint but there *is* a
+memory folder with a very similar slug.
 
-## Três armadilhas de Windows que já estão resolvidas aqui
+## Three Windows traps already handled here
 
-Caso você vá escrever hooks próprios, estas três custam tempo:
+If you're going to write hooks of your own, these three cost real time:
 
-1. **stdin não é UTF-8.** O Claude Code manda o evento em UTF-8, mas
-   `sys.stdin.read()` usa a locale — cp1252 no Windows. Todo caminho com acento
-   chega deformado (`á` vira `Ã¡`), o `cwd` aponta para lugar nenhum e nada
-   funciona, sem erro na tela. Leia de `sys.stdin.buffer` e decodifique à mão.
-2. **stdout também não é.** Um `print` de `→` ou `—` levanta
-   `UnicodeEncodeError` e mata o hook. Reconfigure para UTF-8.
-3. **PowerShell prefixa BOM** ao canalizar texto para executável nativo, e
-   `json.loads` morre nele. Um `lstrip("﻿")` resolve.
+1. **stdin is not UTF-8.** Claude Code sends the event as UTF-8, but
+   `sys.stdin.read()` uses the locale — cp1252 on Windows. Every accented path
+   arrives mangled (`á` becomes `Ã¡`), `cwd` points nowhere, and nothing works,
+   with no error on screen. Read from `sys.stdin.buffer` and decode explicitly.
+2. **stdout isn't either.** A `print` of `→` or `—` raises `UnicodeEncodeError`
+   and kills the hook. Reconfigure it to UTF-8.
+3. **PowerShell prefixes a BOM** when piping text into a native executable, and
+   `json.loads` dies on it. An `lstrip("﻿")` fixes it.
 
-## Licença
+## License
 
 MIT.
