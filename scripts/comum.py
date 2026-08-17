@@ -8,8 +8,8 @@ conhecida:
    o caminho absoluto com todo caractere nao-alfanumerico virado em hifen. Isso
    quer dizer que **renomear a pasta do projeto muda o slug e orfa a memoria**:
    o diretorio antigo continua no disco, cheio, e o novo nasce vazio. Ja
-   aconteceu de verdade — uma pasta chamada `SecretáIA` virou `Secretár.IA`, o
-   slug foi de `Secret-IA` para `Secret-r-IA`, e cinco memorias sumiram do
+   aconteceu de verdade — uma pasta chamada `Relatório` virou `Relatórios`, o
+   slug foi de `Relat-rio` para `Relat-rios`, e cinco memorias sumiram do
    contexto sem nenhum erro. Por isso `resolve_checkpoint` procura o vizinho
    antes de desistir.
 
@@ -88,8 +88,8 @@ def slug_do_projeto(caminho: Path) -> str:
     A normalizacao NFC na frente nao e detalhe: `á` pode chegar como um unico
     caractere (NFC) ou como `a` + acento combinante (NFD), dependendo de quem
     entregou o caminho — o shell, o Python ou o proprio sistema de arquivos. As
-    duas formas parecem identicas na tela e produzem slugs DIFERENTES: `Secretár`
-    vira `Secret-r` em NFC e `Secreta-r` em NFD. O Claude Code grava em NFC, e
+    duas formas parecem identicas na tela e produzem slugs DIFERENTES: `Relatório`
+    vira `Relat-rio` em NFC e `Relato-rio` em NFD. O Claude Code grava em NFC, e
     sem esta linha o plugin procuraria a memoria numa pasta que nao existe —
     justamente em caminho com acento, que em portugues e o caso comum.
     """
