@@ -20,6 +20,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from comum import (  # noqa: E402
+    FIM,
+    INICIO,
     le_evento,
     orfaos_provaveis,
     prepara_saida,
@@ -27,6 +29,31 @@ from comum import (  # noqa: E402
     resolve_checkpoint,
     teto_em_bytes,
 )
+
+AVISO_BLOCO_AUTOMATICO = (
+    "_(o retrato automatico da ultima compactacao continua no arquivo, entre "
+    "as marcas `snapshot-automatico`, e nao e injetado aqui)_"
+)
+
+
+def sem_bloco_automatico(texto: str) -> str:
+    """Texto do checkpoint sem o bloco `snapshot-automatico`, para injetar.
+
+    Esse bloco e reescrito pelo `precompact.py` a cada compactacao e e
+    justamente a parte que mais cresce (git log, arquivos pendentes, ultimos
+    pedidos) — e a que menos precisa voltar ao contexto toda sessao, porque
+    descreve o que ja esta no git, nao uma decisao que se perderia. Ele
+    continua no arquivo para quem quiser abrir e ler; aqui vira uma linha so.
+
+    Marca ausente ou sem par: devolve o texto como esta, sem mexer.
+    """
+    if INICIO not in texto or FIM not in texto:
+        return texto
+    antes, resto = texto.split(INICIO, 1)
+    if FIM not in resto:
+        return texto
+    _, depois = resto.split(FIM, 1)
+    return f"{antes.rstrip()}\n\n{AVISO_BLOCO_AUTOMATICO}\n\n{depois.lstrip()}".strip() + "\n"
 
 
 def main() -> int:
@@ -54,20 +81,27 @@ def main() -> int:
         print(f"checkpoint-vivo: nao consegui ler {checkpoint}: {erro}", file=sys.stderr)
         return 0
 
+    injetado = sem_bloco_automatico(texto)
+
+    # O teto mede o que de fato e injetado, nao o arquivo em disco — o bloco
+    # automatico pode crescer sem disparar o aviso, porque ele nem chega aqui.
     teto = teto_em_bytes()
-    tamanho = len(texto.encode("utf-8"))
+    tamanho = len(injetado.encode("utf-8"))
     if teto and tamanho > teto:
+        # Em bytes: arredondar para KB dava "9 KB, acima do teto de 9 KB".
+        tam, lim = (f"{n:,}".replace(",", ".") for n in (tamanho, teto))
         print(
-            f"AVISO — o checkpoint esta com {tamanho // 1024} KB, acima do teto "
-            f"de {teto // 1024} KB. Ele e lido inteiro a cada inicio de sessao, "
-            "resume e compactacao, entao esse excesso sai do contexto util "
-            "todas as vezes. Sinal de que virou diario em vez de estado: "
-            "REESCREVA condensando, e mande o historico para um arquivo "
-            "separado com prefixo `_historico_`, que hook nenhum le."
+            f"AVISO — o texto injetado tem {tam} bytes, acima do teto de "
+            f"{lim} ({teto // 1024} KB). Isso importa porque, acima de uns "
+            "10.000 caracteres, o Claude Code troca a saida deste hook inteira "
+            "por uma previa de 2 KB — nao e so contexto desperdicado, e "
+            "conteudo que some antes de chegar. Sinal de que virou diario em "
+            "vez de estado: REESCREVA condensando, e mande o historico para um "
+            "arquivo separado com prefixo `_historico_`, que hook nenhum le."
         )
         print()
 
-    print(texto)
+    print(injetado)
     return 0
 
 

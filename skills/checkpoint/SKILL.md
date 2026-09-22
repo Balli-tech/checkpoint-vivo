@@ -52,8 +52,11 @@ o usuário sobre disparo automático" não é.
 **4. Reescreva, não acrescente.** Esta é a regra que mais custa caro quando
 ignorada. Num projeto real o arquivo chegou a **97,5 KB e 1.348 linhas** — 25×
 o segundo maior arquivo de memória — porque cada sessão foi somando ao invés de
-condensar. Como ele é lido inteiro a cada início de sessão, resume e
+condensar. Como ele era injetado inteiro a cada início de sessão, resume e
 compactação, passou a consumir mais contexto do que economizava, e o app travava.
+Hoje só o retrato automático fica de fora, e o `SessionStart` avisa acima de
+9 KB: passando de uns 10.000 caracteres, o Claude Code troca tudo por uma
+prévia de 2 KB.
 
 > **Checkpoint é estado, não diário.** O que já entrou no ar está no git.
 

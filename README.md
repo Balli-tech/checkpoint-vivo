@@ -71,12 +71,12 @@ because that's how they're declared in the manifest:
 
 | Option | Default | Purpose |
 |---|---|---|
-| `teto_kb` | `12` | Above this size, the plugin warns that the checkpoint turned into a journal. `0` disables the warning. |
+| `teto_kb` | `9` | Above this size, the plugin warns that the checkpoint turned into a journal. `0` disables the warning. |
 | `arquivo` | `project_checkpoint_da_sessao.md` | File name inside the project's memory folder. |
 
 The `CHECKPOINT_DA_SESSAO` environment variable overrides the full path.
 
-### The 12 KB ceiling is not a guess
+### The 9 KB ceiling is not a guess
 
 This plugin came out of a project where the checkpoint reached **97.5 KB and
 1,348 lines** — 25× the second-largest memory file — because every session

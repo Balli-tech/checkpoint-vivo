@@ -16,7 +16,7 @@ Três hooks e uma skill:
 
 | Hook | Quando | O que faz |
 |---|---|---|
-| `SessionStart` | início, resume, pós-compactação | Injeta o checkpoint no contexto. Avisa se o arquivo passou do teto ou se a memória do projeto ficou órfã. |
+| `SessionStart` | início, resume, pós-compactação | Injeta o checkpoint no contexto, sem o bloco `snapshot-automatico` (esse fica só no arquivo). Avisa se o texto injetado passou do teto ou se a memória do projeto ficou órfã. |
 | `PreCompact` | antes de compactar (auto ou `/compact`) | Grava sozinho um retrato mecânico: `git log`, arquivos não commitados, últimos pedidos do usuário e a última coisa que o agente disse ter feito. |
 | `Stop` | fim de cada turno | Se houver commit mais novo que o checkpoint, devolve a conversa ao agente pedindo que atualize. |
 
@@ -70,20 +70,44 @@ Opcional, perguntada ao habilitar o plugin:
 
 | Opção | Padrão | Para quê |
 |---|---|---|
-| `teto_kb` | `12` | Acima disso, o plugin avisa que o checkpoint virou diário. `0` desliga. |
+| `teto_kb` | `9` | Acima disso, o plugin avisa que o texto injetado virou diário. `0` desliga. |
 | `arquivo` | `project_checkpoint_da_sessao.md` | Nome do arquivo na pasta de memória do projeto. |
 
 A variável de ambiente `CHECKPOINT_DA_SESSAO` sobrepõe o caminho inteiro.
 
-### O teto de 12 KB não é palpite
+### O teto de 9 KB não é palpite
 
 Este plugin nasceu de um projeto onde o checkpoint chegou a **97,5 KB e 1.348
 linhas** — 25× o segundo maior arquivo de memória — porque cada sessão
-*acrescentava* em vez de reescrever. Como ele é lido inteiro toda vez que a
-sessão começa, o arquivo passou a custar mais contexto do que economizava, e o
+*acrescentava* em vez de reescrever. Como ele era injetado inteiro toda vez
+que a sessão começava, passou a custar mais contexto do que economizava, e o
 app começou a travar e reiniciar.
 
+O número exato do padrão vem de um teto alheio ao plugin: o próprio Claude
+Code **só injeta a saída de um hook inteira até uns 10.000 caracteres** (o
+`length` do JavaScript). Acima disso, grava a saída em arquivo e injeta só uma
+prévia de 2 KB — o resto não chega ao contexto, avisado ou não. Medido em
+21/09/2026, em 915 saídas de hook de 18 versões (`2.1.221` a `2.1.275`): a
+maior que entrou inteira tinha 9.959 caracteres; a menor já trocada pela
+prévia, 10.013. Por isso o padrão é 9 KB: 9.216 bytes em UTF-8 são no máximo
+9.216 caracteres, e sobram mais de 700 para o CRLF que o Windows põe no fim de
+cada linha.
+
 > **Checkpoint é estado, não diário.** O que já entrou no ar está no git.
+
+### O `SessionStart` não injeta mais o bloco automático
+
+O retrato que o `PreCompact` escreve entre as marcas `snapshot-automatico`
+continua sendo gravado no arquivo, mas o `SessionStart` deixou de
+devolvê-lo ao contexto: no lugar do bloco, injeta uma linha avisando que ele
+está ali, entre as marcas, para quem quiser abrir e ler. Marca ausente ou sem
+par, o arquivo é injetado como está.
+
+O motivo é o mesmo teto do Claude Code descrito acima: esse retrato (git log,
+arquivos pendentes, últimos pedidos) é justamente a parte que mais cresce, e a
+que menos precisa voltar ao contexto toda sessão, porque descreve o que já
+está no git, não uma decisão que se perderia. O teto de tamanho agora mede o
+texto que de fato é injetado, não o arquivo em disco.
 
 ## Detalhe que cabe saber
 

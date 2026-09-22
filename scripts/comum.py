@@ -167,13 +167,18 @@ def projeto_do_evento(evento: dict) -> Path:
 def teto_em_bytes() -> int:
     """Teto de tamanho do checkpoint, em bytes. Zero desliga o aviso.
 
-    O padrao de 12 KB nao e arbitrario: o arquivo e lido INTEIRO para dentro do
-    contexto a cada inicio de sessao, resume e compactacao. Num projeto real ele
-    chegou a 97,5 KB por ter sido acrescentado em vez de reescrito, e passou a
-    custar mais contexto do que economizava.
+    O padrao caiu de 12 KB para 9 KB porque o teto de verdade nao e deste
+    plugin, e sim do proprio Claude Code: ele so injeta a saida de um hook
+    inteira ate uns 10.000 caracteres (o `length` do JavaScript); acima disso,
+    grava a saida em arquivo e injeta so uma previa de 2 KB. Medido em
+    21/09/2026 em 915 saidas de hook de 18 versoes (2.1.221 a 2.1.275): a
+    maior que entrou inteira tinha 9.959 caracteres; a menor trocada pela
+    previa, 10.013. Por que 9 KB: 9.216 bytes em UTF-8 sao no maximo 9.216
+    caracteres, e sobram mais de 700 para o CRLF que o Windows poe no fim de
+    cada linha impressa.
     """
-    bruto = os.environ.get("CLAUDE_PLUGIN_OPTION_TETO_KB") or "12"
+    bruto = os.environ.get("CLAUDE_PLUGIN_OPTION_TETO_KB") or "9"
     try:
         return max(0, int(float(bruto))) * 1024
     except ValueError:
-        return 12 * 1024
+        return 9 * 1024

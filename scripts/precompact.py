@@ -59,6 +59,14 @@ def texto_da_mensagem(entrada: dict) -> str | None:
     """
     if entrada.get("isSidechain"):
         return None
+    # O harness injeta mensagens como `type: "user"` com `isMeta: true` para
+    # coisa que ninguem digitou: feedback de hook Stop, "Continue from where
+    # you left off.", corpo de skill, legenda de imagem, prompt de loop ou
+    # agendamento reenviado. Medido em 21/09/2026: de 5.449 mensagens `user`
+    # com texto, 948 tinham `isMeta`, e nenhuma delas era digitada pelo
+    # usuario.
+    if entrada.get("isMeta"):
+        return None
     conteudo = (entrada.get("message") or {}).get("content")
     if isinstance(conteudo, str):
         bruto = conteudo
@@ -80,11 +88,14 @@ def texto_da_mensagem(entrada: dict) -> str | None:
     # o resumo da compactacao anterior — que sozinho encheria o retrato inteiro.
     if bruto.startswith("<"):
         return None
+    # Reserva para registro sem `isMeta` — o filtro acima ja pega a maioria.
     if bruto.startswith(
         (
             "[Image:",
             "Caveat: The messages below were generated",
             "This session is being continued from a previous conversation",
+            "Stop hook feedback:",
+            "Continue from where you left off.",
         )
     ):
         return None
