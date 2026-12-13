@@ -105,7 +105,68 @@ def texto_da_mensagem(entrada: dict) -> str | None:
     return bruto
 
 
+BLOCO = 4 * 1024 * 1024
+LIMITE_LIDO = 32 * 1024 * 1024
+
+
+def _blocos_do_fim(caminho: Path):
+    """Linhas inteiras do transcript, do fim para o comeco, em blocos.
+
+    Cada bloco devolve suas linhas na ordem original. A linha cortada na
+    fronteira do bloco fica guardada e e completada pelo bloco seguinte.
+    """
+    with caminho.open("rb") as arquivo:
+        posicao = arquivo.seek(0, 2)
+        resto = b""
+        lido = 0
+        while posicao > 0 and lido < LIMITE_LIDO:
+            passo = min(BLOCO, posicao)
+            posicao -= passo
+            arquivo.seek(posicao)
+            dados = arquivo.read(passo) + resto
+            lido += passo
+            if posicao > 0:
+                corte = dados.find(b"\n")
+                if corte == -1:
+                    resto = dados
+                    continue
+                resto, dados = dados[:corte], dados[corte + 1 :]
+            else:
+                resto = b""
+            yield dados.decode("utf-8", errors="replace").splitlines()
+
+
+def _fala(linha: str) -> tuple[str, str] | None:
+    linha = linha.strip()
+    if not linha:
+        return None
+    # Filtro barato antes do json.loads, que e o que custa: so fala de usuario
+    # ou agente interessa, e resultado de ferramenta (que chega como `user`)
+    # nunca traz texto digitado. Medido em 13/12/2026: 5.303 linhas de
+    # tool_result, nenhuma com bloco de texto junto.
+    if '"type":"user"' not in linha and '"type":"assistant"' not in linha:
+        return None
+    if '"type":"user"' in linha and '"tool_use_id"' in linha:
+        return None
+    try:
+        entrada = json.loads(linha)
+    except json.JSONDecodeError:
+        return None
+    texto = texto_da_mensagem(entrada)
+    if texto is None or entrada.get("type") not in ("user", "assistant"):
+        return None
+    return entrada["type"], texto
+
+
 def conversa(transcript: str, quantos: int = 8) -> tuple[list[str], str]:
+    """Ultimos pedidos do usuario e a ultima fala do agente.
+
+    Le o transcript de tras para frente e para assim que junta os pedidos. Ler
+    o arquivo inteiro estourava o timeout do hook: em 13/12/2026 um transcript
+    de 199 MB levava 15 a 20 s so no json.loads, e sob a carga da propria
+    compactacao passava dos 30 s — o Claude Code cancelava o hook ("Hook
+    cancelled") e o retrato nao era gravado.
+    """
     caminho = Path(transcript) if transcript else None
     if not caminho or not caminho.exists():
         return [], ""
@@ -113,22 +174,24 @@ def conversa(transcript: str, quantos: int = 8) -> tuple[list[str], str]:
     pedidos: list[str] = []
     ultima_resposta = ""
     try:
-        with caminho.open(encoding="utf-8", errors="replace") as arquivo:
-            for linha in arquivo:
-                linha = linha.strip()
-                if not linha:
+        for linhas in _blocos_do_fim(caminho):
+            achados: list[str] = []
+            resposta_do_bloco = ""
+            for linha in linhas:
+                fala = _fala(linha)
+                if fala is None:
                     continue
-                try:
-                    entrada = json.loads(linha)
-                except json.JSONDecodeError:
-                    continue
-                texto = texto_da_mensagem(entrada)
-                if texto is None:
-                    continue
-                if entrada.get("type") == "user":
-                    pedidos.append(texto)
-                elif entrada.get("type") == "assistant":
-                    ultima_resposta = texto
+                tipo, texto = fala
+                if tipo == "user":
+                    achados.append(texto)
+                else:
+                    resposta_do_bloco = texto
+            # A ultima fala do agente sai do bloco mais recente que tiver uma.
+            if not ultima_resposta:
+                ultima_resposta = resposta_do_bloco
+            pedidos = achados + pedidos
+            if len(pedidos) >= quantos:
+                break
     except OSError:
         return [], ""
 
